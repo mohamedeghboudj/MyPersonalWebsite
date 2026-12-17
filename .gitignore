@@ -20,6 +20,8 @@ wrangler.spike.json
 wrangler.preview.json
 wrangler.production.json
 environments.private.json
+# Local handoffs include owner contact details and infrastructure identifiers.
+/PROJECT_HANDOFF_*.md
 # Owner-supplied CV source references contain private contact details.
 Deghboudj_CV.tex
 Deghboudj_CV_FR.tex
