@@ -15,3 +15,10 @@ overrides:
   'undici@>=8.0.0 <8.12.2': 8.12.2
   # GHSA-w74x-v6f9-j3xg / GHSA-wjr9-j795-jxcr: URI validation fixes.
   'fast-uri@>=3.0.0 <3.1.9': 3.1.9
+  # The current ESLint and SVG tooling still request affected major versions.
+  'minimatch@>=10.0.0 <11.0.10': 11.0.10
+  'css-what@>=7.0.0 <8.1.0': 8.1.0
+  # Patched Windows command handling, WebSocket buffering and range parsing.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  'semver@>=7.0.0 <7.8.6': 7.8.6
