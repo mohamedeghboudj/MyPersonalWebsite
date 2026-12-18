@@ -31,8 +31,36 @@ export function publicationProvider(
   return {
     ...reader,
     current: async () => {
-      const { versionId, release } = await reader.current();
-      return { versionId, release };
+      // The shared reader deliberately drops provider errors. Keep only a
+      // per-call stage and safe category for the protected admin response.
+      let stage: 'deployments' | 'version' = 'deployments';
+      let reason = 'request';
+      const inspect: PreviewFetch = async (request) => {
+        stage = request.url.endsWith('/deployments')
+          ? 'deployments'
+          : 'version';
+        reason = 'transport';
+        const response = await cloudflare(request);
+        reason = !response.ok
+          ? `http-${response.status}`
+          : response.headers.get('content-type')?.split(';')[0]?.trim() !==
+              'application/json'
+            ? 'content-type'
+            : 'validation';
+        return response;
+      };
+      try {
+        const { versionId, release } = await previewCloudflareReader(
+          identity,
+          inspect,
+          'publish',
+        ).current();
+        return { versionId, release };
+      } catch {
+        throw new BuildServiceError(
+          `Could not verify the active public site [${stage}/${reason}].`,
+        );
+      }
     },
     activate: (id: string) =>
       activatePreviewVersion(identity, id, cloudflare, 'publish'),

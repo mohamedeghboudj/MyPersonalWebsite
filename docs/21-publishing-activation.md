@@ -183,6 +183,14 @@ D1 marked both publications failed, with no activation attempts or unresolved pu
 
 For this error, check the read-only R2 credential's expiry, bucket scope and matching S3 pair in the GitHub `preview` environment. Keep the separate diagnostics credentials unchanged. After repair, create fresh requests through the console. Completed failed publications are terminal.
 
+## Reader recovery and public deployment check on 2026-12-18
+
+After the R2 reader update, [request #21](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50097453279) retrieved revision 13 and failed in the build. Packaging and upload were skipped. Its exact rejection reason needs the protected report. [Request #22](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50098790404) retrieved revision 14, compiled the three CVs, built the site and passed packaging. The Cloudflare API then returned `active-target/http-401` before upload. Both reports were stored. The queue marked both requests failed and recorded no deployment. All 100 successful receipt samples showed revision 10. One subsequent sample was unavailable. The provider still served revision 10 at 100%.
+
+After changing the public publishing credential, check `GET /api/publishing/public` through the signed-in admin before requesting another build. This reads the current deployment and its version with the admin's credential. GitHub uses a separate copy of `PUBLISH_CLOUDFLARE_API_TOKEN` from its environment. The read cannot verify GitHub's copy or prove that a write will succeed.
+
+The protected endpoint returns HTTP 503 on failed verification. The bracketed stage distinguishes the deployment list from the version detail. `http-NNN` is the upstream status. `transport` indicates that the fetch failed, `content-type` indicates a non-JSON response, and `validation` covers unreadable or unverified metadata. `request` indicates a failure before sending. No upstream body, URL, credentials or exception text is returned. Leave the current deployment in place until the read succeeds.
+
 ## Live acceptance evidence still required
 
 Use disposable synthetic content in preview D1 for the remaining tests. Private preview activation, functional language/PDF checks, report access, retention, automatic publication, fresh-save-to-deployment timing, deployed English fallback and the localized Arabic name are verified above. Deliberate public-build failure preserving the now-active last-good version and competing captured revisions still need live evidence. Do not repeat the accepted setup or fresh-save checks.
