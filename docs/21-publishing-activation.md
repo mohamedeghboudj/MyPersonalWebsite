@@ -129,7 +129,7 @@ After PR #21, the owner saved the correct Arabic profile name and a visible proj
 
 The dependency patch pins Zod 4.6.6 and bounds transitive overrides to patched Undici 7.30.1 / 8.12.2 and fast-uri 3.1.9, preserving both Undici major versions. These address the updated [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), [Undici advisories](https://github.com/advisories/GHSA-xjj6-f33q-929c) and [fast-uri advisories](https://github.com/advisories/GHSA-w74x-v6f9-j3xg). The regenerated lockfile reports zero vulnerabilities in the npm audit. The existing CI audit threshold remains unchanged. A fresh capture on the patched main branch is required; rerunning an old immutable request uses its old commit.
 
-For the remaining public proof, use the filled **Publish saved content** button directly. It queues publication automatically; **Prepare saved content → Start private build** creates only a private preview. The Arabic name is already correct. Use an English-only disposable project selected under the lowercase built-in section key `projects` to verify French/Arabic fallback and localized CV headings. Save the test setup immediately before publishing so the measured save time describes the fresh request rather than the earlier blocked attempts.
+Use the filled **Publish saved content** button directly to queue a public release. **Prepare private preview → Start private build** is optional and creates a separate private request. The selector labels each entry as **Publication** or **Preview** with its request number and saved revision. Select a request to see its capture time. If a publication fails, inspect its private report and resolve the failing stage. Check for a newer queued publication before requesting another.
 
 ## Verified automatic public publication on 2026-10-25
 
@@ -173,11 +173,21 @@ All three downloaded PDFs were hash-checked again, text-extracted and rendered l
 
 The contemporaneous 30-minute observer window was missed. These later checks are explicitly delayed content evidence, without a publishing-latency claim; the original observer's freshness guard remains unchanged. The timing table uses original provider and audit timestamps. No acceptance of the longer publishing delay is inferred.
 
+## Recovery test on 2026-12-17
+
+After [PR #26](https://github.com/mohamedeghboudj/MyPersonalWebsite/pull/26) passed both Platform runs and the trilingual TeX proof, the merged tree passed [Platform checks](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50091383372). The admin test Worker was updated with its existing preview bindings and both schedules.
+
+The console recorded two public requests, #18 for revision 11 and #20 for revision 12. The intervening private previews were separate requests. Both [revision 11](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50092749086) and [revision 12](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50094037605) passed Platform checks, then received `storage-denied` while reading the captured input. Both private report steps succeeded. Neither build reached CV preparation, packaging or upload.
+
+D1 marked both publications failed, with no activation attempts or unresolved public reservations. Provider history still showed the original revision 10 deployment at 100%. Anonymous receipt samples before, during and after the failures also showed revision 10. This verifies preservation on retrieval failure. The deliberate CV validation failure, recovery and ordering tests still need a working reader.
+
+For this error, check the read-only R2 credential's expiry, bucket scope and matching S3 pair in the GitHub `preview` environment. Keep the separate diagnostics credentials unchanged. After repair, create fresh requests through the console. Completed failed publications are terminal.
+
 ## Live acceptance evidence still required
 
 Use disposable synthetic content in preview D1 for the remaining tests. Private preview activation, functional language/PDF checks, report access, retention, automatic publication, fresh-save-to-deployment timing, deployed English fallback and the localized Arabic name are verified above. Deliberate public-build failure preserving the now-active last-good version and competing captured revisions still need live evidence. Do not repeat the accepted setup or fresh-save checks.
 
-Publish a fresh English-only test item using the console. Leave the console page while the job runs, then recover the request from its selector. Confirm English fallback on French and Arabic pages and the updated three PDFs. Record the capture ID and capture time from the owner API and the save time from the transactional audit, without exporting content or credentials. Put only those non-secret fields into ignored `artifacts/publication-observation-request.json`:
+For future timed observations, record the capture ID and capture time from the owner API and the save time from the transactional audit. Use only the following non-secret fields in ignored `artifacts/publication-observation-request.json`.
 
 ```json
 {

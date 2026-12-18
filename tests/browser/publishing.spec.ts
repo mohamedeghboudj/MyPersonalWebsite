@@ -6,11 +6,11 @@ async function open(page: Page) {
   await page.goto('/');
   await page.getByText('Website publishing', { exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Prepare saved content' }),
+    page.getByRole('button', { name: 'Prepare private preview' }),
   ).toBeEnabled();
 }
 async function prepare(page: Page) {
-  await page.getByRole('button', { name: 'Prepare saved content' }).click();
+  await page.getByRole('button', { name: 'Prepare private preview' }).click();
   await expect(
     page.getByRole('button', { name: 'Start private build' }),
   ).toBeVisible();
@@ -105,6 +105,10 @@ test('publishes saved content after a lost response and page closure, then recov
     .toBe('published');
   await open(page);
   await page.getByLabel('Saved previews').selectOption(ids[0]!);
+  await expect(page.locator('#saved-previews option:checked')).toHaveText(
+    /^Publication #\d+ · Revision \d+$/,
+  );
+  await expect(page.getByText(/Revision \d+ captured on/)).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Open public website', exact: true }),
   ).toHaveAttribute('href', 'http://127.0.0.1:4173/__simulated-publishing');
@@ -130,6 +134,49 @@ test('publishes saved content after a lost response and page closure, then recov
     fullPage: true,
   });
 });
+test('distinguishes public retry guidance from private preview preparation', async ({
+  page,
+}) => {
+  await open(page);
+  const id = await prepare(page);
+  await page.route('**/api/publishing/captures/*/build', async (route) => {
+    const response = await route.fetch();
+    if (route.request().method() === 'POST') return route.fulfill({ response });
+    const state = await response.json();
+    state.run.conclusion = 'failure';
+    return route.fulfill({ response, json: state });
+  });
+  await page.getByRole('button', { name: 'Start private build' }).click();
+  await expect(
+    page.getByText(/Build failed.*new private preview/),
+  ).toBeVisible();
+  // Replay a public failure without submitting a second request to the coordinator.
+  await page.route('**/api/publishing/captures', async (route) => {
+    const response = await route.fetch();
+    const state = await response.json();
+    state.captures.find(
+      (capture: { id: string }) => capture.id === id,
+    ).purpose = 'publish';
+    return route.fulfill({ response, json: state });
+  });
+  await page.route('**/api/publishing/captures/*/publication', (route) =>
+    route.fulfill({
+      json: { publication: { status: 'failed' }, deployment: null },
+    }),
+  );
+  await page.reload();
+  await page.getByText('Website publishing', { exact: true }).click();
+  await page.getByLabel('Saved previews').selectOption(id);
+  await expect(
+    page.getByText(/Build failed.*Publish saved content/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Start private build' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Read private build report' }),
+  ).toBeVisible();
+});
 test('loads preview controls on demand and distinguishes build success from the current preview', async ({
   page,
 }) => {
@@ -148,7 +195,7 @@ test('loads preview controls on demand and distinguishes build success from the 
     .focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('button', { name: 'Prepare saved content' }),
+    page.getByRole('button', { name: 'Prepare private preview' }),
   ).toBeEnabled();
   expect(scripts.some((url) => url.includes('/publishing-'))).toBe(true);
   await prepare(page);
@@ -248,7 +295,7 @@ test('retries a lost capture response with the same ID and restores its state af
     return route.fulfill({ response });
   });
   await open(page);
-  await page.getByRole('button', { name: 'Prepare saved content' }).click();
+  await page.getByRole('button', { name: 'Prepare private preview' }).click();
   await page.getByRole('button', { name: 'Retry preparing preview' }).click();
   await expect(
     page.getByRole('button', { name: 'Start private build' }),

@@ -203,7 +203,7 @@ export function Publishing({
       value.capture.purpose === 'publish' && value.capture.status === 'ready'
         ? 'Publication requested. You can close this page; status checks continue automatically.'
         : value.capture.status === 'ready'
-          ? 'Saved content prepared. Start its private build when ready.'
+          ? 'Private preview prepared. Start its private build when ready.'
           : 'Content is still being prepared. Recover its status before starting a build.',
     );
   }
@@ -211,7 +211,8 @@ export function Publishing({
     <div>
       <div className="stack-compact">
         <p>
-          Review saved content and all three CVs privately before publishing.
+          Preview privately or publish directly. The public site and all three
+          CVs update only after verification.
         </p>
         {(!available || !publishAvailable) && (
           <p>Publishing setup is incomplete. You can continue editing.</p>
@@ -235,7 +236,7 @@ export function Publishing({
           >
             {pending.current?.purpose === 'preview'
               ? 'Retry preparing preview'
-              : 'Prepare saved content'}
+              : 'Prepare private preview'}
           </button>
           <button
             type="button"
@@ -289,9 +290,8 @@ export function Publishing({
             <option value="">Choose a saved request</option>
             {captures.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.purpose === 'publish' ? 'Publication' : 'Preview'} ·
-                Revision {item.revision} ·{' '}
-                {new Date(item.createdAt).toLocaleString()}
+                {item.purpose === 'publish' ? 'Publication' : 'Preview'} #
+                {item.sequence} · Revision {item.revision}
               </option>
             ))}
           </select>
@@ -336,19 +336,14 @@ export function Publishing({
                 </p>
               )}
             {capture.status === 'failed' && (
-              <p>
-                This saved input could not be verified. Prepare a fresh preview.
-              </p>
+              <p>This saved input could not be verified.</p>
             )}
             <p>
-              Saved revision {capture.revision}. Later edits are not included.
+              Revision {capture.revision} captured on{' '}
+              {new Date(capture.createdAt).toLocaleString()}. Later edits are
+              excluded.
             </p>
-            {expired && (
-              <p>
-                This saved input has expired. Prepare a fresh preview to build
-                again.
-              </p>
-            )}
+            {expired && <p>This saved input has expired.</p>}
             {capture.status === 'capturing' && (
               <button
                 type="button"
@@ -398,7 +393,9 @@ export function Publishing({
                       ? build.run.status === 'completed'
                         ? build.run.conclusion === 'success'
                           ? 'Build passed.'
-                          : 'Build did not succeed. Prepare a fresh preview after resolving the problem.'
+                          : capture.purpose === 'publish'
+                            ? 'Build failed. Check the private report. To retry after a fix, choose Publish saved content.'
+                            : 'Build failed. Fix the issue and prepare a new private preview.'
                         : 'Building your pages and trilingual CVs…'
                       : 'Checking whether the build request was accepted.'}
                 </p>
