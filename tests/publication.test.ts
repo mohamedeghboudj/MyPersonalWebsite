@@ -48,6 +48,56 @@ beforeEach(async () => {
   providers = syntheticPublisher(local.media);
 });
 afterEach(async () => local?.runtime.dispose());
+it('reports only the failed public read stage and category to an authenticated owner', async () => {
+  const path = '/api/publishing/public';
+  const github = vi.fn(providers.github);
+  for (const [code, fail] of [
+    ['deployments/http-401', () => new Response('sensitive', { status: 401 })],
+    [
+      'deployments/transport',
+      () => {
+        throw new Error('sensitive');
+      },
+    ],
+    ['deployments/validation', () => Response.json({ error: 'sensitive' })],
+    ['version/http-403', () => new Response('sensitive', { status: 403 })],
+    ['version/content-type', () => new Response('sensitive')],
+    [
+      'version/validation',
+      () => Response.json({ success: true, result: { id: 'sensitive' } }),
+    ],
+  ] as const) {
+    const cf = vi.fn(async (req: Request) => {
+      if (code.startsWith('version/') && req.url.endsWith('/deployments'))
+        return providers.cloudflare(req);
+      return fail();
+    });
+    const app = createAdmin(owner, async () => true, github, cf);
+    expect((await app.request(path, {}, bindings())).status).toBe(401);
+    expect(cf).not.toHaveBeenCalled();
+    const response = await app.request(path, { headers }, bindings());
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(await response.json()).toEqual({
+      error: `Could not verify the active public site [${code}].`,
+    });
+    expect(cf.mock.calls.map(([req]) => req.method)).toEqual(
+      code.startsWith('version/') ? ['GET', 'GET'] : ['GET'],
+    );
+  }
+  const app = createAdmin(
+    owner,
+    async () => true,
+    github,
+    providers.cloudflare,
+  );
+  const response = await app.request(path, { headers }, bindings());
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    current: { versionId: expect.any(String), release: null },
+  });
+  expect(github).not.toHaveBeenCalled();
+});
 it('refuses an annotated runtime Worker even if its receipt matches the public capture', async () => {
   const r = await request();
   const cf = vi.fn(async (q: Request) => {
