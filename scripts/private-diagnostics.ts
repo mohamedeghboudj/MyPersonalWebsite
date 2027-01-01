@@ -11,6 +11,18 @@ import {
 } from '@platform/schema';
 import { validateCaptureTime } from './captured-input.ts';
 
+export class DiagnosticStorageError extends Error {
+  readonly code: string;
+
+  constructor(
+    operation: 'upload' | 'readback',
+    reason: 'denied' | 'response' | 'transport' | 'mismatch',
+  ) {
+    super(`Private diagnostic ${operation} unavailable`);
+    this.code = `${operation}-${reason}`;
+  }
+}
+
 export async function collectBuildDiagnostics(
   raw: Omit<BuildDiagnostics, 'logs' | 'schemaVersion' | 'createdAt'>,
   directory: string,
@@ -99,7 +111,28 @@ export async function storeBuildDiagnostics(
     retries: 0,
   });
   const url = `https://${config.PUBLISH_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${config.PUBLISH_R2_BUCKET}/${buildDiagnosticsKey(value.capture.id, value.run)}`;
-  const response = await send(
+  // Do not retain signed requests, provider errors or response text.
+  async function request(signed: Request) {
+    const operation = signed.method === 'PUT' ? 'upload' : 'readback';
+    let response: Response;
+    try {
+      response = await send(signed);
+    } catch {
+      throw new DiagnosticStorageError(operation, 'transport');
+    }
+    const accepted = operation === 'upload' ? [200, 204, 412] : [200];
+    if (!accepted.includes(response.status)) {
+      await response.body?.cancel().catch(() => {});
+      throw new DiagnosticStorageError(
+        operation,
+        response.status === 401 || response.status === 403
+          ? 'denied'
+          : 'response',
+      );
+    }
+    return response;
+  }
+  const response = await request(
     await client.sign(url, {
       method: 'PUT',
       redirect: 'manual',
@@ -113,22 +146,21 @@ export async function storeBuildDiagnostics(
     }),
   );
   await response.body?.cancel();
-  if (![200, 204, 412].includes(response.status))
-    throw new Error('Private diagnostic upload unavailable');
   // Conditional creation cannot replace an earlier attempt's report. A duplicate
   // key is acceptable only after exact readback; no retry follows an ambiguous PUT.
-  const check = await send(
+  const check = await request(
     await client.sign(url, {
       method: 'GET',
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
     }),
   );
-  if (check.status !== 200) {
-    await check.body?.cancel();
-    throw new Error('Private diagnostic verification unavailable');
-  }
-  const bytes = await boundedBytes(check, buildDiagnosticPolicy.maxReportBytes);
+  const bytes = await boundedBytes(
+    check,
+    buildDiagnosticPolicy.maxReportBytes,
+  ).catch(() => {
+    throw new DiagnosticStorageError('readback', 'response');
+  });
   if (!Buffer.from(bytes).equals(Buffer.from(body)))
-    throw new Error('Private diagnostic verification failed');
+    throw new DiagnosticStorageError('readback', 'mismatch');
 }
