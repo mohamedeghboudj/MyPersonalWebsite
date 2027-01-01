@@ -1,6 +1,6 @@
 # Publishing completion and live activation
 
-This is the current handoff for publishing, superseding the implementation status in `15`–`20`. Private preview, private reports and public publication controls are implemented. Private activation and automatic public publication are now verified; the remaining content, failure and ordering checks are listed below. Historical setup sections retain the evidence available at their stated dates. Local simulations alone cannot prove account credentials, Access policy, real compilation/deployment or delivery latency.
+This guide supersedes the publishing status in earlier handoffs. Private preview, automatic publication, private reports, ordered releases and recovery after a rejected build are verified on the test Workers. See the [ordering evidence](#ordered-publications-on-2027-01-01) and [recovery evidence](#controlled-failure-and-private-diagnostics-on-2027-01-01). Earlier sections record what was known on their stated dates. Production launch remains separate.
 
 The owner has explicitly authorized authenticator-app codes as an alternative Access Independent MFA method; see [the accepted decision](22-access-mfa-decision.md). The confirmed GitHub login followed by Cloudflare's separate authenticator-app challenge meets that amended requirement. GitHub is the identity provider; the approved ENSIA address is the identity checked in the Access token, not a requirement to use direct email/password login.
 
