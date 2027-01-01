@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile, symlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -182,16 +183,58 @@ describe('private diagnostic collection and storage', () => {
             : new Response('different'),
         now,
       ),
-    ).rejects.toThrow('verification failed');
+    ).rejects.toMatchObject({ code: 'readback-mismatch' });
+  });
+  it('distinguishes readback failures without retrying or disclosing provider details', async () => {
+    for (const [status, code] of [
+      [401, 'readback-denied'],
+      [403, 'readback-denied'],
+      [502, 'readback-response'],
+      [0, 'readback-transport'],
+    ] as const) {
+      const send = vi.fn(async (req: Request) => {
+        if (req.method === 'PUT') return new Response(null, { status: 204 });
+        if (!status) throw Error('private signed request');
+        return new Response('private provider error', { status });
+      });
+      await expect(
+        storeBuildDiagnostics(config, report(), send, now),
+      ).rejects.toMatchObject({
+        code,
+        message: 'Private diagnostic readback unavailable',
+      });
+      expect(send).toHaveBeenCalledTimes(2);
+    }
+  });
+  it('annotates a failed report without printing workflow or credential data', () => {
+    const child = spawnSync(
+      process.execPath,
+      ['scripts/upload-build-diagnostics.ts'],
+      {
+        env: {
+          SystemRoot: process.env.SystemRoot,
+          ...config,
+          GITHUB_EVENT_NAME: 'private synthetic input',
+        },
+        encoding: 'utf8',
+      },
+    );
+    expect(child.status).toBe(1);
+    expect(child.stdout).toBe('');
+    expect(child.stderr.trim()).toBe(
+      '::warning::Private build report unavailable [workflow-context].',
+    );
   });
   it('does not retry an ambiguous write or follow a redirect, and validates setup/expiry before storage', async () => {
-    for (const status of [302, 403, 500]) {
+    for (const status of [302, 401, 403, 500]) {
       const send = vi.fn(
         async () => new Response('PRIVATE provider response', { status }),
       );
       await expect(
         storeBuildDiagnostics(config, report(), send, now),
-      ).rejects.toThrow('upload unavailable');
+      ).rejects.toMatchObject({
+        code: [401, 403].includes(status) ? 'upload-denied' : 'upload-response',
+      });
       expect(send).toHaveBeenCalledTimes(1);
     }
     const lost = vi.fn(async () => {
@@ -199,7 +242,10 @@ describe('private diagnostic collection and storage', () => {
     });
     await expect(
       storeBuildDiagnostics(config, report(), lost, now),
-    ).rejects.toThrow('lost response');
+    ).rejects.toMatchObject({
+      code: 'upload-transport',
+      message: 'Private diagnostic upload unavailable',
+    });
     expect(lost).toHaveBeenCalledTimes(1);
     const send = vi.fn(async () => new Response());
     for (const bad of [

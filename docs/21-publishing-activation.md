@@ -177,7 +177,7 @@ The contemporaneous 30-minute observer window was missed. These later checks are
 
 After [PR #26](https://github.com/mohamedeghboudj/MyPersonalWebsite/pull/26) passed both Platform runs and the trilingual TeX proof, the merged tree passed [Platform checks](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50091383372). The admin test Worker was updated with its existing preview bindings and both schedules.
 
-The console recorded two public requests, #18 for revision 11 and #20 for revision 12. The intervening private previews were separate requests. Both [revision 11](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50092749086) and [revision 12](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50094037605) passed Platform checks, then received `storage-denied` while reading the captured input. Both private report steps succeeded. Neither build reached CV preparation, packaging or upload.
+The console recorded two public requests, #18 for revision 11 and #20 for revision 12. The intervening private previews were separate requests. Both [revision 11](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50092749086) and [revision 12](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50094037605) passed Platform checks, then received `storage-denied` while reading the captured input. The job logs show that private report storage failed for both requests. Neither build reached CV preparation, packaging or upload.
 
 D1 marked both publications failed, with no activation attempts or unresolved public reservations. Provider history still showed the original revision 10 deployment at 100%. Anonymous receipt samples before, during and after the failures also showed revision 10. This verifies preservation on retrieval failure. The deliberate CV validation failure, recovery and ordering tests still need a working reader.
 
@@ -185,15 +185,38 @@ For this error, check the read-only R2 credential's expiry, bucket scope and mat
 
 ## Reader recovery and public deployment check on 2026-12-18
 
-After the R2 reader update, [request #21](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50097453279) retrieved revision 13 and failed in the build. Packaging and upload were skipped. Its exact rejection reason needs the protected report. [Request #22](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50098790404) retrieved revision 14, compiled the three CVs, built the site and passed packaging. The Cloudflare API then returned `active-target/http-401` before upload. Both reports were stored. The queue marked both requests failed and recorded no deployment. All 100 successful receipt samples showed revision 10. One subsequent sample was unavailable. The provider still served revision 10 at 100%.
+After the R2 reader update, [request #21](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50097453279) retrieved revision 13 and failed in the build. Packaging and upload were skipped. The owner could not open the report and the corresponding R2 object was missing before expiry. The exact validation error remains unconfirmed. [Request #22](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50098790404) retrieved revision 14, compiled the three CVs, built the site and passed packaging. The Cloudflare API then returned `active-target/http-401` before upload. The logs for both runs confirm that private report storage failed. The queue marked both requests failed and recorded no deployment. All 100 successful receipt samples showed revision 10. One subsequent sample was unavailable. The provider still served revision 10 at 100%.
 
 After changing the public publishing credential, check `GET /api/publishing/public` through the signed-in admin before requesting another build. This reads the current deployment and its version with the admin's credential. GitHub uses a separate copy of `PUBLISH_CLOUDFLARE_API_TOKEN` from its environment. The read cannot verify GitHub's copy or prove that a write will succeed.
 
 The protected endpoint returns HTTP 503 on failed verification. The bracketed stage distinguishes the deployment list from the version detail. `http-NNN` is the upstream status. `transport` indicates that the fetch failed, `content-type` indicates a non-JSON response, and `validation` covers unreadable or unverified metadata. `request` indicates a failure before sending. No upstream body, URL, credentials or exception text is returned. Leave the current deployment in place until the read succeeds.
 
+## Verified recovery on 2026-12-18
+
+After the owner refreshed the admin publisher secret, the protected read returned revision 10 and matched the provider version and release hashes. The precise cause of the earlier HTTP 403 remains unknown. The admin and the GitHub preview environment hold independent copies of the publishing credential.
+
+[Request #23](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/50253082932) captured the restored revision 14 at 08:01:43.923 UTC, using capture `317d9099-071b-4557-92b8-6e29ef81fe89`. No additional content save occurred after request #22. Each new capture includes its own generation time in the snapshot hash.
+
+| Milestone                                  | UTC                  |
+| ------------------------------------------ | -------------------- |
+| GitHub run created                         | 08:02:03             |
+| Platform checks                            | 08:02:12 to 08:05:33 |
+| Build and candidate upload job             | 08:05:40 to 08:08:19 |
+| Cloudflare activation                      | 08:09:10.510         |
+| Observer completed trilingual verification | 08:09:17.637         |
+| D1 marked published                        | 08:10:03.426         |
+
+Capture to activation took **7m26.586s**, about 3m15s longer than the accepted Sprint 0 measurement. The interval from the original save includes the previous failed attempt and credential repair. The observer recorded 36 samples with zero errors, verified the EN/FR/AR pages and PDF hashes on both releases and saw only the transition from 10 to 14. Cloudflare served version `0c99c163-f62c-43da-aa3c-b9cb22b8d1ed` at 100%. One activation followed the previous deployment. The scheduled coordinator reconciled the uncertain response, leaving zero unresolved reservations. Expiry of the private input leaves the public release intact.
+
+### Evidence for private reports
+
+Job logs for requests #18, #20, #21, #22 and #23 all reported failure of the private report step. The original job summaries showed success because the workflow uses `continue-on-error`. This keeps a reporting outage from blocking an otherwise valid publication. For evidence, check the exact attempt's log for `Private build report stored and verified.` and verify access in the protected console before the 24-hour expiry.
+
+The reporting script now emits a fixed warning category on failure. Check the workflow identity for `workflow-context`, stage outcomes and bounded log handling for `collection`, or diagnostic environment settings for `storage-setup`. An `upload-` or `readback-` prefix identifies the R2 operation. The suffix distinguishes access denial, a transport failure, an unexpected response or a readback mismatch. For a denial, check only the separate, bucket-scoped diagnostic key pair in the selected GitHub environment. Never paste credentials or private reports into public logs.
+
 ## Live acceptance evidence still required
 
-Use disposable synthetic content in preview D1 for the remaining tests. Private preview activation, functional language/PDF checks, report access, retention, automatic publication, fresh-save-to-deployment timing, deployed English fallback and the localized Arabic name are verified above. Deliberate public-build failure preserving the now-active last-good version and competing captured revisions still need live evidence. Do not repeat the accepted setup or fresh-save checks.
+Use disposable synthetic content in preview D1 for the remaining tests. Revision 10 survived the failed builds and revision 14 subsequently went live. Confirm private reporting on fresh successful and deliberately failed attempts, including the exact CV validation error. Verify the order of two queued successful revisions using the active release as the baseline. Preserve previous evidence and the accepted setup and fresh-save checks.
 
 For future timed observations, record the capture ID and capture time from the owner API and the save time from the transactional audit. Use only the following non-secret fields in ignored `artifacts/publication-observation-request.json`.
 
