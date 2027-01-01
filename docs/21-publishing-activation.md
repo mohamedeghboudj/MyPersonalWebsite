@@ -214,9 +214,39 @@ Job logs for requests #18, #20, #21, #22 and #23 all reported failure of the pri
 
 The reporting script now emits a fixed warning category on failure. Check the workflow identity for `workflow-context`, stage outcomes and bounded log handling for `collection`, or diagnostic environment settings for `storage-setup`. An `upload-` or `readback-` prefix identifies the R2 operation. The suffix distinguishes access denial, a transport failure, an unexpected response or a readback mismatch. For a denial, check only the separate, bucket-scoped diagnostic key pair in the selected GitHub environment. Never paste credentials or private reports into public logs.
 
-## Live acceptance evidence still required
+## Ordered publications on 2027-01-01
 
-Use disposable synthetic content in preview D1 for the remaining tests. Revision 10 survived the failed builds and revision 14 subsequently went live. Confirm private reporting on fresh successful and deliberately failed attempts, including the exact CV validation error. Verify the order of two queued successful revisions using the active release as the baseline. Preserve previous evidence and the accepted setup and fresh-save checks.
+[PR #29](https://github.com/mohamedeghboudj/MyPersonalWebsite/pull/29) merged as `d8d838af` after platform checks and the full TeX Live proof passed. The merged tree matched the tested head. [Post-merge checks](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/53197372432) also passed. The dependency update kept the existing audit threshold. The local audit reported zero advisories and the local suite passed 222 tests.
+
+Both requests used the disposable project in the preview database. The owner submitted the second request while the first was running. Times below are UTC. GitHub created the second run after D1 confirmed the first deployment.
+
+| Event               | [#24, revision 15](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/53198204148) | [#25, revision 16](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/53199150146) |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Capture             | `32f4245f-c4a9-4e43-b25e-40d1b0d5865e`                                                            | `6bbdcf6d-28cd-4fc5-abc2-b1918bc7070d`                                                            |
+| Save                | 20:52:58.548                                                                                      | 20:54:13.081                                                                                      |
+| Publication request | 20:53:24.710                                                                                      | 20:54:21.294                                                                                      |
+| Workflow created    | 20:54:04                                                                                          | 21:02:04                                                                                          |
+| Provider activation | 21:00:09.843                                                                                      | 21:09:05.741                                                                                      |
+| D1 confirmation     | 21:01:03.284                                                                                      | 21:10:03.176                                                                                      |
+| Save to activation  | 7m11.294s                                                                                         | 14m52.660s                                                                                        |
+
+The observer recorded 76 samples without errors. It saw only 14 → 15 → 16, verified all three localized pages and PDF hashes at every transition, and checked the disposable project summary on all three project pages. Revision 15 carried the temporary summary. Revision 16 restored the original. Cloudflare history confirmed one deployment per request, each at 100%. Both initially uncertain responses reconciled on the next scheduled check. No unresolved reservation remained. This proves ordinary queue ordering. The stale-candidate race remains covered by automated tests.
+
+Both workflows separately reported `upload-denied` for the diagnostic PUT. R2 returned HTTP 401 or 403. The owner confirmed refreshing the dedicated diagnostic pair while the second job was running.
+
+## Controlled failure and private diagnostics on 2027-01-01
+
+With revision 16 live, [request #26](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/53200725893) captured revision 17 at 21:14:04.554 UTC. The owner restored the summary at 21:14:36.919 and requested revision 18 before GitHub even started the first run at 21:15:03. The first run retrieved its immutable revision 17, failed during CV preparation and skipped packaging and upload. No deployment record was created. D1 marked the request failed at 21:19:02.623. Cloudflare still served revision 16 at 100% afterward.
+
+The job confirmed private report creation and exact readback. The owner opened the protected report, confirmed `TeX control input is not allowed` in `cv-prepare` and successfully downloaded it. The public workflow log contained only the generic failure. The report remains subject to the existing 24-hour retention policy.
+
+[Request #27](https://github.com/mohamedeghboudj/MyPersonalWebsite/actions/runs/53201334138) captured revision 18 at 21:14:43.566 UTC. GitHub created the run at 21:20:03 after the previous failure was recorded. Platform checks ran from 21:20:18 to 21:23:23 and the build job ran from 21:23:25 to 21:25:47. It compiled all three CVs, built the site, verified the candidate upload and independently verified private report storage. Cloudflare activated version `1124e57a-282e-475a-b204-35a344b3fe4b` at 100% at 21:26:09.430. The coordinator reconciled the initial uncertainty and D1 marked the publication complete at 21:27:02.934, with zero unresolved reservations.
+
+Across 57 samples with no errors, the observer saw only 16 → 18. It recorded revision 16 at 21:19:11.381 after the failure, then verified the restored pages and all three PDF hashes at 21:26:17.764. The public receipt, D1 snapshot and provider metadata matched. Recovery took 11m32.511s from the restored save to activation, including the time waiting behind the rejected request.
+
+This completes the publishing checks on the public test address. The private preview remains protected. These results cover the test content and the existing queue. Production routing, final design, personal content and acceptance of the measured latency remain separate decisions.
+
+## Repeating the live checks
 
 For future timed observations, record the capture ID and capture time from the owner API and the save time from the transactional audit. Use only the following non-secret fields in ignored `artifacts/publication-observation-request.json`.
 
@@ -237,11 +267,11 @@ Run the read-only observer from an authorized network-capable terminal while pub
 
 It writes ignored `artifacts/publication-live-evidence.json`. Archive each result under its capture ID before the next run replaces it. Record GitHub queue/build times separately and compare the new automatic path to the previously accepted ~4m12s spike. A delayed start makes the observation an upper bound, never an exact deploy time. Repeat with a failing build and competing captured revisions; verify last-good preservation and that the older version cannot overwrite the newer one. Scheduled input/report retention is already proven above. Keep the remaining gates open until evidence exists.
 
-### Prepared failure and ordering checks
+### Controlled failure and ordering procedure
 
-After downloading revision 10's evidence, use only the disposable `publishing-check` project for the remaining live tests. A local preflight verified that the literal English summary `Publishing failure check \publishingcheck` passes the editor and public-snapshot schemas but is rejected by the existing CV text validator, before any TeX compiler starts, in every locale. Restoring the normal summary renders successfully in every locale. This supplies a deterministic failed build without changing secrets, weakening checks, modifying the immutable capture or adding a fault-injection endpoint. The ignored local result is `artifacts/publication-failure-preflight.json`; it is not live proof.
+Record the active release before starting. Use only the disposable `publishing-check` project in the preview database. A local preflight verified that the literal English summary `Publishing failure check \publishingcheck` passes the editor and public-snapshot schemas but is rejected by the existing CV text validator, before any TeX compiler starts, in every locale. Restoring the normal summary renders successfully in every locale. This supplies a deterministic failed build without changing secrets, weakening checks, modifying the immutable capture or adding a fault-injection endpoint.
 
-The owner should save that summary and request one public publication, then restore `This is a temporary publishing verification item`, save, and request a second publication. The first immutable capture must still fail even though the editable content has already been repaired. Observe its failed workflow/publication, the unchanged revision 10 deployment and receipt, then the later restored publication succeeding. Keep a private report of the failure and confirm the protected console exposes its status without publishing diagnostics.
+Save that summary and request one public publication, then restore `This is a temporary publishing verification item`, save, and request a second publication. The first immutable capture must still fail even though the editable content has already been repaired. Observe its failed workflow, the unchanged baseline deployment and receipt, then the later restored publication succeeding. Confirm the protected console exposes the private report and the public site does not expose diagnostics.
 
 For the successful ordering check, queue two successive saved revisions of the same disposable project with distinguishable plain-text summaries before the first finishes. The scheduled coordinator intentionally processes the oldest queued request until it reaches a terminal state; it does not dispatch later requests around an unresolved earlier one. Record both capture identities, workflow/deployment times and public receipts, and confirm the final active revision is the newer one. A late stale-provider/older-candidate attempt is additionally covered by the existing coordinator/D1 regression tests; do not describe a normal FIFO live run as a forced stale-provider race. Do not bypass the queue, clear a reservation, redeploy an old version directly or change capture history to manufacture that race.
 
